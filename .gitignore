@@ -1,0 +1,78 @@
+# Gradle-specific
+.gradle/
+build/
+*.bin
+*.lock
+!gradle/wrapper/gradle-wrapper.jar
+/.idea
+# Gradle wrapper files (ignore in submodules if present)
+gradle-wrapper.jar
+gradle-wrapper.properties
+
+# SonarLint caches and temporary files
+.idea/sonarlint/
+
+# STS (Spring Tool Suite)
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# IntelliJ IDEA files and settings
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+# IntelliJ IDEA shelf files
+.idea/shelf/
+
+# IntelliJ workspace and UI Designer
+.idea/workspace.xml
+.idea/uiDesigner.xml
+
+# Exclusions for bin and build directories in source folders
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Build directories for individual microservices
+services/*/build/
+
+# Ignore local compiled classes and binaries
+target/
+out/
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.bak
+
+# Docker-related files
+docker/*.log
+docker/*.tmp
+docker-compose*.log
+docker-compose*.tmp
+
+# Miscellaneous system files
+.DS_Store
+Thumbs.db
+*.patch
+*.xml
+
+# Database information
+.env.example
+.env.local
+#эти файлы только для примера- example, и локальной настройки, должны оставаться в игноре
+
+# Игнорирование локальных файлов конфигурации
+**/src/main/resources/application-local.yml⌊倠潲敪瑣攠捸畬敤瀠瑡獨⼊朮慲汤⽥⼊畢汩⽤⼊畢汩⽤汣獡敳⽳慪慶洯楡⽮
