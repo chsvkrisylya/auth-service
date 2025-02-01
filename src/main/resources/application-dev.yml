@@ -1,0 +1,79 @@
+server:
+  port: ${AUTH_SERVICE_PORT}
+
+spring:
+  liquibase:
+    enabled: true
+  application:
+    name: auth-service
+  datasource:
+    auth-service-db:
+      driver-class-name: ${POSTGRES_DRIVER}
+      url: jdbc:postgresql://${POSTGRES_HOST}:${AUTH_SERVICE_DB_PORT}/${AUTH_SERVICE_DB_NAME}
+      username: ${AUTH_SERVICE_DB_USER}
+      password: ${AUTH_SERVICE_DB_PASSWORD}
+    app-metrics-db:
+      driver-class-name: ${POSTGRES_DRIVER}
+      url: jdbc:postgresql://${POSTGRES_HOST}:${AUTH_SERVICE_METRICS_DB_PORT}/${AUTH_SERVICE_METRICS_DB_NAME}
+      username: ${AUTH_SERVICE_METRICS_DB_USER}
+      password: ${AUTH_SERVICE_METRICS_DB_PASSWORD}
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        hbm2ddl:
+          auto: none
+        show_sql: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_SERVICE_URL_DEFAULTZONE}
+
+actuator:
+  url: ${AUTH_SERVICE_ACTUATOR_INFO}
+
+management:
+  server:
+    port: ${ACTUATOR_PORT}
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  info:
+    build:
+      enabled: false
+    git:
+      enabled: false
+  endpoint:
+    info:
+      enabled: true
+      cache:
+        time-to-live: 300000
+
+#настройки TTL метрик
+main:
+  info:
+    save:
+      fixed:
+        rate: 10_000
+metrics:
+  save:
+    fixed:
+      rate: 180_000
+delete:
+  initial:
+    delay: 300_000
+  fixed:
+    rate: 300_000
+  before:
+    seconds: 300
+
+auth:
+  service:
+    login:
+      uri: ${AUTH_SERVICE_URL:http://localhost:8080}
+      cache:
+        enabled: true
+        type: simple
+        ttl: 60000
