@@ -62,7 +62,7 @@ class FormLoginHttpRequestInterceptorUnitTest {
         interceptor.intercept(request, body, execution);
 
         // Assert
-        verify(execution).execute(eq(request), eq(body));
+        verify(execution).execute(request, body);
         assertTrue(request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION));
         assertEquals("Basic dXNlcm5hbWU6cGFzc3dvcmQ=", request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
     }
