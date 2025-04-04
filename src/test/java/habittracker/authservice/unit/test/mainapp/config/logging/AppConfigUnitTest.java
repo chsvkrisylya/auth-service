@@ -26,9 +26,7 @@ import javax.sql.DataSource;
 
 import java.io.File;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
@@ -40,7 +38,7 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
  */
 
 @SpringBootTest(classes = AuthServiceApplication.class, webEnvironment = RANDOM_PORT)
-@ActiveProfiles("dev")
+@ActiveProfiles("local")
 @Testcontainers
 @Disabled // пока выключены
 class AppConfigUnitTest {
@@ -73,7 +71,7 @@ class AppConfigUnitTest {
 
         Dotenv dotenv = Dotenv.configure()
                 .directory(dotenvPath)
-                .filename(".env.dev")
+                .filename(".env.local")
                 .load();
 
         dotenv.entries().forEach(entry -> System.setProperty(entry.getKey(), entry.getValue()));
@@ -98,24 +96,26 @@ class AppConfigUnitTest {
 
     @Test
     void httpSessionEventPublisherShouldBeCreatedTest() {
-        assertNotNull(appConfig.httpSessionEventPublisher());
+        assertThat(appConfig.httpSessionEventPublisher()).isNotNull();
     }
 
     @Test
     void authServiceDataSourcePropertiesShouldBeCreatedWithCorrectConfigurationTest() {
         DataSourceProperties dataSourceProperties = appConfig.authServiceDataSourceProperties();
         // Используем реальный бин
-        assertNotNull(dataSourceProperties);
-        assertEquals(postgresContainer.getJdbcUrl(), dataSourceProperties.getUrl());
-        assertEquals("postgres", dataSourceProperties.getUsername());
-        assertEquals("password", dataSourceProperties.getPassword());
+        assertThat(dataSourceProperties).isNotNull();
+        assertThat(dataSourceProperties.getUrl()).isEqualTo(postgresContainer.getJdbcUrl());
+        assertThat(dataSourceProperties.getUsername()).isEqualTo("postgres");
+        assertThat(dataSourceProperties.getPassword()).isEqualTo("password");
     }
 
     @Test
     void authServiceDataSourceShouldBeCreatedAndInitializedTest() {
         DataSource dataSource = appConfig.authServiceDataSource(); // Используем реальный бин
-        assertNotNull(dataSource);
-        assertTrue(dataSource instanceof HikariDataSource, "Expected instance of HikariDataSource"); // Проверка типа
+        assertThat(dataSource)
+                .isNotNull()
+                .withFailMessage("Expected instance of HikariDataSource")
+                .isInstanceOf(HikariDataSource.class); // Проверка типа
     }
 
     @Test
@@ -125,6 +125,6 @@ class AppConfigUnitTest {
 
         PlatformTransactionManager transactionManager =
                 appConfig.authServiceTransactionManager(mockEntityManagerFactory);
-        assertNotNull(transactionManager);
+        assertThat(transactionManager).isNotNull();
     }
 }

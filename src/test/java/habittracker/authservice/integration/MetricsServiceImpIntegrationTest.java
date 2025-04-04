@@ -17,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -27,11 +28,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -41,9 +40,17 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest(classes = AuthServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("dev")
+@ActiveProfiles("local")
 @Testcontainers
 class MetricsServiceImpIntegrationTest {
+
+    static {
+        System.setProperty("DOCKER_HOST", "tcp://localhost:2375"); // Устанавливаем TCP-подключение к Docker
+
+        // Инициализация DockerClient без закрытия
+        DockerClientFactory.instance().client();
+    }
+
     @Container
     public static PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:latest")
             .withDatabaseName("testdb")
@@ -68,11 +75,11 @@ class MetricsServiceImpIntegrationTest {
 
     @BeforeAll
     static void loadEnv() {
-        String dotenvPath = new File(System.getProperty("user.dir")).getPath();
+        String dotenvPath = new File(System.getProperty("user.dir")).getParent();
 
         Dotenv dotenv = Dotenv.configure()
                 .directory(dotenvPath)
-                .filename(".env.dev")
+                .filename(".env.local")
                 .load();
 
         dotenv.entries().forEach(entry -> System.setProperty(entry.getKey(), entry.getValue()));
@@ -129,7 +136,7 @@ class MetricsServiceImpIntegrationTest {
         when(actuatorController.getServiceInfo()).thenReturn(mockServiceInfoResponse);
         doThrow(new RuntimeException("DB save error")).when(metricsRepository).save(any());
 
-        assertDoesNotThrow(() -> metricsService.saveInfo());
+        assertThatCode(() -> metricsService.saveInfo()).doesNotThrowAnyException();
     }
 
     @Test
@@ -162,7 +169,7 @@ class MetricsServiceImpIntegrationTest {
 
         List<Metrics> metrics = metricsRepository.findAllWithCreatedAtBefore(timestamp);
 
-        assertEquals(2, metrics.size());
+        assertThat(metrics).hasSize(2);
     }
 
     @Test
@@ -174,7 +181,7 @@ class MetricsServiceImpIntegrationTest {
 
         List<Metrics> result = metricsService.getInfo(seconds);
 
-        assertEquals(0, result.size());
+        assertThat(result).isEmpty();
     }
 
     @Test
@@ -186,7 +193,7 @@ class MetricsServiceImpIntegrationTest {
 
         List<Metrics> result = metricsService.getInfo(seconds);
 
-        assertEquals(0, result.size());
+        assertThat(result).isEmpty();
     }
 
     @Test
@@ -194,10 +201,9 @@ class MetricsServiceImpIntegrationTest {
         LocalDateTime timestamp = LocalDateTime.now().minusSeconds(60L);
         when(metricsRepository.findAllWithCreatedAtBefore(timestamp)).thenThrow(new RuntimeException("Database error"));
 
-        Exception exception = assertThrows(RuntimeException.class, () ->
-                metricsRepository.findAllWithCreatedAtBefore(timestamp));
-
-        assertEquals("Database error", exception.getMessage());
+        assertThatThrownBy(() -> metricsRepository.findAllWithCreatedAtBefore(timestamp))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("Database error");
     }
 
     @Test
@@ -216,11 +222,20 @@ class MetricsServiceImpIntegrationTest {
 
         long secondsValue = 60;
 
+        // Устанавливаем значение "seconds" через ReflectionTestUtils
         ReflectionTestUtils.setField(metricsService, "seconds", secondsValue);
 
+        // Мокаем вызов findAllWithCreatedAtBefore, чтобы вернуть подготовленный список
         when(metricsRepository.findAllWithCreatedAtBefore(any())).thenReturn(metricsList);
 
+        // Вызываем метод deleteInfo
         metricsService.deleteInfo();
+
+        // Проверяем, что метод deleteAll был вызван с корректным списком
+        verify(metricsRepository, times(1)).deleteAll(metricsList);
+
+        // Добавляем проверку, что метод findAllWithCreatedAtBefore был вызван
+        verify(metricsRepository, times(1)).findAllWithCreatedAtBefore(any());
 
     }
 
@@ -252,7 +267,7 @@ class MetricsServiceImpIntegrationTest {
 
         ReflectionTestUtils.setField(metricsService, "seconds", secondsValue);
 
-        assertDoesNotThrow(() -> metricsService.deleteInfo());
+        assertThatCode(() -> metricsService.deleteInfo()).doesNotThrowAnyException();
 
         verify(metricsRepository, times(1)).findAllWithCreatedAtBefore(any());
 
@@ -261,7 +276,8 @@ class MetricsServiceImpIntegrationTest {
 
     @Test
     void testDeleteBeforeSecondsPropertyTest() {
-        assertNotNull(seconds);
-        assertTrue(seconds > 0);
+        assertThat(seconds)
+                .isNotNull()
+                .isPositive();
     }
 }

@@ -21,10 +21,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.io.File;
 import java.lang.reflect.Field;
-import static junit.framework.TestCase.assertEquals;
-import static org.junit.Assert.assertNotEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.fail;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -37,9 +35,20 @@ import static org.mockito.Mockito.when;
  */
 
 @SpringBootTest(classes = AuthServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("dev")
+@ActiveProfiles("local")
 @Testcontainers
 class ActuatorControllerIntegrationTest {
+
+    static {
+        // Устанавливаем TCP-подключение к Docker
+        System.setProperty("DOCKER_HOST", "tcp://localhost:2375");
+        System.setProperty("testcontainers.docker.client.strategy",
+                "org.testcontainers.dockerclient.EnvironmentAndSystemPropertyClientProviderStrategy");
+        System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "debug"); // Включаем подробные логи
+
+        // Инициализация DockerClient
+        DockerClientFactory.instance().client();
+    }
 
     @Container
     public static PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:latest")
@@ -71,11 +80,11 @@ class ActuatorControllerIntegrationTest {
 
     @BeforeAll
     static void loadEnv() {
-        String dotenvPath = new File(System.getProperty("user.dir")).getPath();
+        String dotenvPath = new File(System.getProperty("user.dir")).getParent();
 
         Dotenv dotenv = Dotenv.configure()
                 .directory(dotenvPath)
-                .filename(".env.dev")
+                .filename(".env.local")
                 .load();
 
         dotenv.entries().forEach(entry -> System.setProperty(entry.getKey(), entry.getValue()));
@@ -109,11 +118,9 @@ class ActuatorControllerIntegrationTest {
 
         ServiceInfoResponse result = controller.getServiceInfo();
 
-        assertNotNull(result);
-        assertEquals(HttpStatus.OK, new ResponseEntity<>(new ServiceInfoResponse(), HttpStatus.OK).getStatusCode());
-
-        assertNotEquals(null, result);
-
+        assertThat(result).isNotNull();
+        assertThat(new ResponseEntity<>(new ServiceInfoResponse(), HttpStatus.OK).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
     }
 
     @Test
@@ -127,7 +134,7 @@ class ActuatorControllerIntegrationTest {
 
         } catch (IllegalArgumentException e) {
 
-            assertEquals("URI is not absolute", e.getMessage());
+            assertThat(e).hasMessageContaining("URI is not absolute");
         }
     }
 }

@@ -29,9 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -47,9 +45,16 @@ import static org.mockito.Mockito.when;
  */
 
 @SpringBootTest(classes = AuthServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("dev")
+@ActiveProfiles("local")
 @Testcontainers
 class MainInfoServiceImpIntegrationTest {
+
+    static {
+        System.setProperty("DOCKER_HOST", "tcp://localhost:2375"); // Устанавливаем TCP-подключение к Docker
+
+        // Инициализация DockerClient без закрытия
+        DockerClientFactory.instance().client();
+    }
 
     @Container
     public static PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:latest")
@@ -79,11 +84,11 @@ class MainInfoServiceImpIntegrationTest {
 
     @BeforeAll
     static void loadEnv() {
-        String dotenvPath = new File(System.getProperty("user.dir")).getPath();
+        String dotenvPath = new File(System.getProperty("user.dir")).getParent();
 
         Dotenv dotenv = Dotenv.configure()
                 .directory(dotenvPath)
-                .filename(".env.dev")
+                .filename(".env.local")
                 .load();
 
         dotenv.entries().forEach(entry -> System.setProperty(entry.getKey(), entry.getValue()));
@@ -153,8 +158,9 @@ class MainInfoServiceImpIntegrationTest {
 
         // Assert
         verify(mainInfoRepository).findAllWithCreatedAtBefore(any(LocalDateTime.class));
-        assertNotNull(result);
-        assertEquals(0, result.size());
+        assertThat(result)
+                .isNotNull()
+                .isEmpty();
     }
 
     @Test
@@ -185,8 +191,9 @@ class MainInfoServiceImpIntegrationTest {
     @Test
     void deleteBeforeSecondsPropertyTest() {
         System.out.println("Value of seconds: " + seconds);
-        assertTrue(seconds >= 0);
-        assertEquals(300, seconds);
+        assertThat(seconds)
+                .isNotNegative()
+                .isEqualTo(300);
     }
 
 }

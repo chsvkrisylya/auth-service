@@ -6,8 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class UserUnitTest {
 
@@ -20,11 +19,13 @@ class UserUnitTest {
         user.setPassword("password");
         user.setRoles(Set.of(new Role(1L, "ROLE_USER")));
 
-        assertEquals(1L, user.getId());
-        assertEquals("testUser", user.getUsername());
-        assertEquals("password", user.getPassword());
-        assertEquals(1, user.getRoles().size());
-        assertTrue(user.getRoles().stream().anyMatch(role -> role.getName().equals("ROLE_USER")));
+        assertThat(user.getId()).isEqualTo(1L);
+        assertThat(user.getUsername()).isEqualTo("testUser");
+        assertThat(user.getPassword()).isEqualTo("password");
+
+        assertThat(user.getRoles())
+                .hasSize(1)
+                .hasSameElementsAs(Set.of(new Role(1L, "ROLE_USER")));
     }
 
     @Test
@@ -36,38 +37,37 @@ class UserUnitTest {
                 new Role(2L, "ROLE_ADMIN")
         ));
 
-        assertEquals(2, user.getAuthorities().size());
-        assertTrue(user.getAuthorities().stream()
-                .anyMatch(auth -> auth.getAuthority().equals("ROLE_USER")));
-        assertTrue(user.getAuthorities().stream()
-                .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN")));
+        assertThat(user.getAuthorities())
+                .hasSize(2)
+                .anyMatch(auth -> auth.getAuthority().equals("ROLE_USER"))
+                .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
     }
 
     @Test
     void isAccountNonExpiredTest() {
 
         User user = new User();
-        assertTrue(user.isAccountNonExpired());
+        assertThat(user.isAccountNonExpired()).isTrue();
     }
 
     @Test
     void isAccountNonLockedTest() {
 
         User user = new User();
-        assertTrue(user.isAccountNonLocked());
+        assertThat(user.isAccountNonLocked()).isTrue();
     }
 
     @Test
     void isCredentialsNonExpiredTest() {
 
         User user = new User();
-        assertTrue(user.isCredentialsNonExpired());
+        assertThat(user.isCredentialsNonExpired()).isTrue();
     }
 
     @Test
     void isEnabledTest() {
 
         User user = new User();
-        assertTrue(user.isEnabled());
+        assertThat(user.isEnabled()).isTrue();
     }
 }

@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.when;
@@ -52,12 +52,12 @@ class RestClientUserRestClientUnitTest {
         }
 
         // Assert
-        assertEquals(2, users.size());
+        assertThat(users).hasSize(2);
 
         User expectedUser1 = new User(1L, "user1", "hashedPassword1", rolesSet);
         User expectedUser2 = new User(2L, "user2", "hashedPassword2", rolesSet);
         List<User> expectedUsers = Arrays.asList(expectedUser1, expectedUser2);
 
-        assertEquals(expectedUsers, users);
+        assertThat(users).hasSameElementsAs(expectedUsers);
     }
 }

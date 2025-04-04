@@ -22,7 +22,6 @@ import javax.sql.DataSource;
 import java.io.File;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * тест может падать с ошибкой:
@@ -32,9 +31,20 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @SpringBootTest(classes = AuthServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
-@ActiveProfiles("dev")
+@ActiveProfiles("local")
 @Testcontainers
 class ActuatorConfigIntegrationTest {
+
+    static {
+        // Устанавливаем TCP-подключение к Docker
+        System.setProperty("DOCKER_HOST", "tcp://localhost:2375");
+        System.setProperty("testcontainers.docker.client.strategy",
+                "org.testcontainers.dockerclient.EnvironmentAndSystemPropertyClientProviderStrategy");
+        System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "debug"); // Включаем подробные логи
+
+        // Инициализация DockerClient
+        DockerClientFactory.instance().client();
+    }
 
     @Container
     public static PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:latest")
@@ -64,11 +74,11 @@ class ActuatorConfigIntegrationTest {
 
     @BeforeAll
     static void loadEnv() {
-        String dotenvPath = new File(System.getProperty("user.dir")).getPath();
+        String dotenvPath = new File(System.getProperty("user.dir")).getParent();
 
         Dotenv dotenv = Dotenv.configure()
                 .directory(dotenvPath)
-                .filename(".env.dev")
+                .filename(".env.local")
                 .load();
 
         dotenv.entries().forEach(entry -> System.setProperty(entry.getKey(), entry.getValue()));
@@ -86,7 +96,7 @@ class ActuatorConfigIntegrationTest {
     @Test
     void actuatorInfoDataSourcePropertiesTest() {
         // Проверка настройки DataSourceProperties
-        assertNotNull(dataSourceProperties, "DataSourceProperties должно быть настроено");
+        assertThat(dataSourceProperties).withFailMessage("DataSourceProperties должно быть настроено").isNotNull();
         assertThat(dataSourceProperties.getUrl()).isNotEmpty();
         assertThat(dataSourceProperties.getUsername()).isNotEmpty();
         assertThat(dataSourceProperties.getPassword()).isNotEmpty();
@@ -95,13 +105,14 @@ class ActuatorConfigIntegrationTest {
     @Test
     void entityManagerFactoryTest() {
         // Проверка EntityManagerFactoryBuilder
-        assertNotNull(entityManagerFactoryBuilder, "EntityManagerFactoryBuilder должен быть настроен");
+        assertThat(entityManagerFactoryBuilder)
+                .withFailMessage("EntityManagerFactoryBuilder должен быть настроен")
+                .isNotNull();
     }
 
     @Test
     void transactionManagerTest() {
         // Проверка DataSource (его корректность также важна для работы TransactionManager)
-        assertNotNull(actuatorInfoDataSource, "DataSource должен быть настроен");
-        assertThat(actuatorInfoDataSource).isNotNull();
+        assertThat(actuatorInfoDataSource).withFailMessage("DataSource должен быть настроен").isNotNull();
     }
 }
