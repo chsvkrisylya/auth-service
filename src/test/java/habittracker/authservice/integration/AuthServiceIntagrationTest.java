@@ -106,7 +106,7 @@ public class AuthServiceIntagrationTest {
     @Test
     void unauthorizedTest() throws Exception {
         mockMvc.perform(get("/authenticated"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().isUnauthorized());
     }
 
     @Transactional
