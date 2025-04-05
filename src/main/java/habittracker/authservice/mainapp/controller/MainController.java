@@ -38,14 +38,14 @@ public class MainController {
         return "Страница защищена";
     }
 
-    @PreAuthorize("hasAuthority('USER')")
+    @PreAuthorize("hasAuthority('ROLE_USER')")
     @GetMapping("/hello-user")
     public ResponseEntity<String> helloUser() {
         final JwtAuthentication authInfo = authService.getAuthInfo();
         return ResponseEntity.ok("Hello user " + authInfo.getPrincipal() + "!");
     }
 
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @GetMapping("/hello-admin")
     public ResponseEntity<String> helloAdmin() {
         final JwtAuthentication authInfo = authService.getAuthInfo();

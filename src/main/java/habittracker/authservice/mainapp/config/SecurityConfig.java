@@ -24,11 +24,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Slf4j
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -51,12 +56,13 @@ public class SecurityConfig {
         log.info("Configuring security with JWT filter: {}", jwtFilter.getClass().getSimpleName());
         return http
                 .csrf(AbstractHttpConfigurer::disable) // Отключаем CSRF для API (если используете только API)
-                .cors(Customizer.withDefaults()) // Включаем CORS с настройками по умолчанию
+                // Включаем CORS с настройками
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Делаем сессию STATELESS для JWT
-                .formLogin(form -> form.disable()) // Отключаем форму логина для API
-                .httpBasic(Customizer.withDefaults()) // Можно отключить, если используете только JWT
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class) // Добавляем JWT фильтр
+                .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
+                .httpBasic(Customizer.withDefaults()) // Можно отключить, если используете только JWT
                 .authorizeHttpRequests(authorize -> authorize
                         // Публичные endpoints
                         .requestMatchers(
@@ -78,15 +84,35 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessHandler((request, response, authentication) -> {
-                            response.setStatus(HttpServletResponse.SC_OK);
-                        })
+                        .logoutSuccessHandler((request,
+                                               response,
+                                               authentication) ->
+                                response.setStatus(HttpServletResponse.SC_OK)
+                        )
                         .permitAll()
                 )
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .authenticationEntryPoint((request,
+                                                   response, ex) -> {
+                            log.error("Auth error: {}", ex.getMessage());
+                            response.sendError(401, ex.getMessage());
+                        })
                 )
                         .build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 
     @Bean

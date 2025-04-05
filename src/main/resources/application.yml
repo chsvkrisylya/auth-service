@@ -30,7 +30,7 @@ jwt:
         access: /UblGdYfd+XonX1CoZJgIk4shgM24RXo/d4m4ZTYulQ=
         refresh: onwVkmgUrv6hD5YiPPEQPkAbq2ysLa2EQx1OF0LyC2o=
     expiration:
-        access-minutes: 5
+        access-minutes: 30
         refresh-days: 30
 
 eureka:
@@ -85,3 +85,19 @@ auth:
                 enabled: true
                 type: simple
                 ttl: 60000
+
+#logging:
+#    level:
+#        # Spring Security
+#        org.springframework.security: DEBUG
+#
+#        # Ваш JWT фильтр (замените com.yourpackage на реальный пакет)
+#        com.yourpackage.JwtFilter: TRACE
+#
+#        # HTTP запросы
+#        org.apache.tomcat: DEBUG
+#        org.springframework.web: DEBUG
+#
+#        # Дополнительно для детальных логов
+#        org.hibernate.SQL: DEBUG         # Логи SQL запросов
+#        org.hibernate.type: TRACE        # Логи параметров SQL
