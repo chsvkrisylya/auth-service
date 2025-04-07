@@ -77,6 +77,9 @@ delete:
     before:
         seconds: 300
 
+user-service:
+    url: http://localhost:${USER_SERVICE_SERVER_PORT}
+
 auth:
     service:
         login:

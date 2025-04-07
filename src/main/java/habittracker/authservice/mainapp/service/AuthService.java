@@ -1,10 +1,12 @@
 package habittracker.authservice.mainapp.service;
 
+import feign.FeignException;
+import habittracker.authservice.mainapp.dto.UserDto;
 import habittracker.authservice.mainapp.entity.JwtAuthentication;
 import habittracker.authservice.mainapp.entity.JwtRequest;
 import habittracker.authservice.mainapp.entity.JwtResponse;
 import habittracker.authservice.mainapp.entity.User;
-import habittracker.authservice.mainapp.repository.UserRepository;
+import habittracker.authservice.mainapp.repository.UserServiceClient;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.security.auth.message.AuthException;
@@ -13,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -23,35 +24,41 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AuthService {
     private final JpaUserDetailsService userDetailsService;
+    private final UserServiceClient userServiceClient;
     private final Map<String, String> refreshStorage = new HashMap<>();
     private final JwtProvider jwtProvider;
-    private final PasswordEncoder passwordEncoder;
-    private final UserRepository userRepository;
 
     private static final String ERROR_NOT_FOUND_USER = "User not found";
 
     public JwtResponse login(@NonNull JwtRequest authRequest) throws AuthException {
         try {
-            // Сначала получаем UserDetails для аутентификации
-            UserDetails userDetails = userDetailsService.loadUserByUsername(authRequest.getUsername());
+            // 1. Запрашиваем пользователя из User Service с проверкой credentials
+            UserDto userDto = userServiceClient.verifyCredentials(
+                    authRequest.getUsername(),
+                    authRequest.getPassword()
+            );
+            // 2. Создаем UserDetails для Spring Security
+            UserDetails userDetails = org.springframework.security.core.userdetails.User
+                    .withUsername(userDto.username())
+                    .password("") // Пароль уже проверен в User Service
+                    .authorities(userDto.roles().toArray(new String[0]))
+                    .build();
 
-            // Проверяем пароль
-            if (!passwordEncoder.matches(authRequest.getPassword(), userDetails.getPassword())) {
-                throw new AuthException("Password is incorrect");
-            }
+            // 3. Генерируем токены
+            final String accessToken = jwtProvider.generateAccessToken(userDetails);
+            final String refreshToken = jwtProvider.generateRefreshToken(userDetails);
 
-            // Затем получаем наш User из репозитория
-            User user = userRepository.findByUsername(authRequest.getUsername())
-                    .orElseThrow(() -> new AuthException(ERROR_NOT_FOUND_USER));
+            // 4. Сохраняем refresh токен
+            refreshStorage.put(authRequest.getUsername(), refreshToken);
 
-            // Генерируем токены
-            final String accessToken = jwtProvider.generateAccessToken(user);
-            final String refreshToken = jwtProvider.generateRefreshToken(user);
-
-            refreshStorage.put(user.getUsername(), refreshToken);
             return new JwtResponse(accessToken, refreshToken);
-        } catch (UsernameNotFoundException e) {
-            throw new AuthException(ERROR_NOT_FOUND_USER);
+
+        } catch (FeignException.NotFound e) {
+            throw new AuthException("User not found");
+        } catch (FeignException.Unauthorized e) {
+            throw new AuthException("Invalid credentials");
+        } catch (Exception e) {
+            throw new AuthException("Authentication failed: " + e.getMessage());
         }
     }
 
@@ -73,10 +80,16 @@ public class AuthService {
             }
 
             // 4. Загрузка пользователя (без Optional, так как loadUserByUsername бросает исключение)
-            UserDetails user = userDetailsService.loadUserByUsername(username);
+            UserDto user = userServiceClient.getUserByUsername(username);
 
-            // 5. Генерация нового access-токена
-            final String newAccessToken = jwtProvider.generateAccessToken(user);
+            // 5. Создаем UserDetails для Spring Security
+            UserDetails userDetails = org.springframework.security.core.userdetails.User
+                    .withUsername(user.username())
+                    .password("") // Пароль уже проверен в User Service
+                    .authorities(user.roles().toArray(new String[0]))
+                    .build();
+            // 6. Генерация нового access-токена
+            final String newAccessToken = jwtProvider.generateAccessToken(userDetails);
 
             return new JwtResponse(newAccessToken, null);
 

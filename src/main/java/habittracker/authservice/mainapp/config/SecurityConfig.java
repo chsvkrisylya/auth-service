@@ -2,13 +2,14 @@ package habittracker.authservice.mainapp.config;
 
 import habittracker.authservice.mainapp.filter.JwtFilter;
 import habittracker.authservice.mainapp.service.JpaUserDetailsService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
@@ -19,16 +20,20 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+
+import java.io.IOException;
 
 @Slf4j
 @Configuration
@@ -60,6 +65,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Делаем сессию STATELESS для JWT
+                .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
+                .httpBasic(AbstractHttpConfigurer::disable) // Можно отключить, если используете только JWT
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class) // Добавляем JWT фильтр
                 .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
                 .httpBasic(Customizer.withDefaults()) // Можно отключить, если используете только JWT
@@ -73,9 +80,9 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
                                 "/api-docs/**",
-                                "api/auth/login",
-                                "api/auth/token"
-
+                                "/api/auth/login",
+                                "/api/auth/token",
+                                "api/auth/user/**"
                         ).permitAll()
                         // Защищенные endpoints
                         .requestMatchers("/authenticated/**", "/user-api/**").authenticated()
@@ -84,22 +91,43 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessHandler((request,
-                                               response,
+                        .logoutSuccessHandler((request, response,
                                                authentication) ->
                                 response.setStatus(HttpServletResponse.SC_OK)
                         )
                         .permitAll()
                 )
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-                        .authenticationEntryPoint((request,
-                                                   response, ex) -> {
-                            log.error("Auth error: {}", ex.getMessage());
-                            response.sendError(401, ex.getMessage());
-                        })
+                        .authenticationEntryPoint(new CommittedResponseAwareEntryPoint())
+                        .accessDeniedHandler(new CustomAccessDeniedHandler())
                 )
-                        .build();
+                .build();
+    }
+
+    // Кастомный обработчик аутентификации
+    public static class CommittedResponseAwareEntryPoint implements AuthenticationEntryPoint {
+        @Override
+        public void commence(HttpServletRequest request, HttpServletResponse response,
+                             AuthenticationException authException) throws IOException {
+            if (!response.isCommitted()) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
+            } else {
+                log.warn("Response already committed, cannot send error");
+            }
+        }
+    }
+
+    // Кастомный обработчик AccessDenied
+    public static class CustomAccessDeniedHandler implements AccessDeniedHandler {
+        @Override
+        public void handle(HttpServletRequest request, HttpServletResponse response,
+                           AccessDeniedException accessDeniedException) throws IOException {
+            if (!response.isCommitted()) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden");
+            } else {
+                log.warn("Response already committed, cannot send error");
+            }
+        }
     }
 
     @Bean
