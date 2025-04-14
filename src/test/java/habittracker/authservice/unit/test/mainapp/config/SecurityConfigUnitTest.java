@@ -25,7 +25,7 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 
 @ExtendWith(MockitoExtension.class)
-class SecurityConfigUnitTest {
+public class SecurityConfigUnitTest {
 
     @Mock
     private JwtFilter jwtFilter;
@@ -45,11 +45,12 @@ class SecurityConfigUnitTest {
     @Test
     void shouldCreatePasswordEncoderBean() {
         PasswordEncoder encoder = securityConfig.passwordEncoder();
-        assertThat(encoder).isNotNull().isInstanceOf(BCryptPasswordEncoder.class);
+        assertThat(encoder).isNotNull();
+        assertThat(encoder).isInstanceOf(BCryptPasswordEncoder.class);
     }
 
     @Test
-    void shouldConfigureAuthenticationManagerBuilder() {
+    void shouldConfigureAuthenticationManagerBuilder() throws Exception {
         securityConfig.configure(authManagerBuilder);
         verify(authManagerBuilder).eraseCredentials(false);
     }
@@ -80,7 +81,8 @@ class SecurityConfigUnitTest {
 
         SecurityFilterChain result = securityConfig.securityFilterChain(httpSecurity);
 
-        assertThat(result).isNotNull().isEqualTo(mockFilterChain);
+        assertThat(result).isNotNull();
+        assertThat(result).isEqualTo(mockFilterChain);
 
         verify(httpSecurity).csrf(any());
         verify(httpSecurity).cors(any());
@@ -92,4 +94,9 @@ class SecurityConfigUnitTest {
         verify(httpSecurity).exceptionHandling(any());
     }
 
+    @Test
+    void shouldNotEraseCredentials() throws Exception {
+        securityConfig.configure(authManagerBuilder);
+        verify(authManagerBuilder).eraseCredentials(false);
+    }
 }
