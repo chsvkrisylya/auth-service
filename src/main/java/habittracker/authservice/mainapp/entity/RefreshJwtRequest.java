@@ -6,4 +6,8 @@ import lombok.Data;
 public class RefreshJwtRequest {
 
     private String refreshToken;
+
+    public RefreshJwtRequest(String validRefreshToken) {
+        this.refreshToken = validRefreshToken;
+    }
 }
