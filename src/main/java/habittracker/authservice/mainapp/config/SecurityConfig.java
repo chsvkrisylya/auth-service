@@ -68,7 +68,6 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
                 .httpBasic(AbstractHttpConfigurer::disable) // Можно отключить, если используете только JWT
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class) // Добавляем JWT фильтр
-                .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
                 .httpBasic(Customizer.withDefaults()) // Можно отключить, если используете только JWT
                 .authorizeHttpRequests(authorize -> authorize
                         // Публичные endpoints
@@ -82,6 +81,7 @@ public class SecurityConfig {
                                 "/api-docs/**",
                                 "/api/auth/login",
                                 "/api/auth/token",
+                                "/api/auth/refresh",
                                 "api/auth/user/**"
                         ).permitAll()
                         // Защищенные endpoints
@@ -125,7 +125,7 @@ public class SecurityConfig {
             if (!response.isCommitted()) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden");
             } else {
-                log.warn("Response already committed, cannot send error");
+                log.warn("Response already committed, cannot send error2");
             }
         }
     }

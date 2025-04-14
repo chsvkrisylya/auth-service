@@ -33,7 +33,7 @@ public class AuthController {
 
     @PostMapping("refresh")
     public ResponseEntity<JwtResponse> getNewRefreshToken(@RequestBody RefreshJwtRequest request) throws AuthException {
-        final JwtResponse token = authService.refresh(request.getRefreshToken());
+        final JwtResponse token = authService.getRefreshToken(request.getRefreshToken());
         return ResponseEntity.ok(token);
     }
 }

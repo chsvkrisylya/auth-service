@@ -5,10 +5,8 @@ import habittracker.authservice.mainapp.dto.UserDto;
 import habittracker.authservice.mainapp.entity.JwtAuthentication;
 import habittracker.authservice.mainapp.entity.JwtRequest;
 import habittracker.authservice.mainapp.entity.JwtResponse;
-import habittracker.authservice.mainapp.entity.User;
 import habittracker.authservice.mainapp.repository.UserServiceClient;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import jakarta.security.auth.message.AuthException;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -54,7 +52,7 @@ public class AuthService {
             return new JwtResponse(accessToken, refreshToken);
 
         } catch (FeignException.NotFound e) {
-            throw new AuthException("User not found");
+            throw new AuthException(ERROR_NOT_FOUND_USER);
         } catch (FeignException.Unauthorized e) {
             throw new AuthException("Invalid credentials");
         } catch (Exception e) {
@@ -100,58 +98,47 @@ public class AuthService {
         }
     }
 
-    public JwtResponse refresh(@NonNull String refreshToken) throws AuthException {
-        // 1. Валидация refresh токена
-        if (!jwtProvider.validateRefreshToken(refreshToken)) {
-            throw new AuthException("Invalid refresh token");
-        }
-
-        // 2. Получение данных из токена
-        final Claims claims = getRefreshTokenClaims(refreshToken);
-        final String username = claims.getSubject();
-
-        // 3. Проверка существования токена в хранилище
-        validateTokenInStorage(refreshToken, username);
-
-        // 4. Загрузка пользователя
-        final User user = loadUser(username);
-
-        // 5. Генерация новых токенов
-        return generateNewTokens(user, username);
-    }
-
-    private Claims getRefreshTokenClaims(String refreshToken) throws AuthException {
+    public JwtResponse getRefreshToken(@NonNull String refreshToken) throws AuthException {
         try {
-            return jwtProvider.getRefreshClaims(refreshToken);
-        } catch (JwtException e) {
-            throw new AuthException("Invalid token claims: " + e.getMessage());
-        }
-    }
+            // 1. Валидация refresh-токена
+            if (!jwtProvider.validateRefreshToken(refreshToken)) {
+                return new JwtResponse(null, null);
+            }
 
-    private void validateTokenInStorage(String refreshToken, String username) throws AuthException {
-        final String savedRefreshToken = refreshStorage.get(username);
-        if (savedRefreshToken == null || !savedRefreshToken.equals(refreshToken)) {
-            throw new AuthException("Refresh token mismatch");
-        }
-    }
+            // 3. Получение claims из токена
+            final Claims claims = jwtProvider.getRefreshClaims(refreshToken);
+            final String username = claims.getSubject();
 
-    private User loadUser(String username) throws AuthException {
-        try {
-            return (User) userDetailsService.loadUserByUsername(username);
-        } catch (UsernameNotFoundException e) {
-            refreshStorage.remove(username);
-            throw new AuthException(ERROR_NOT_FOUND_USER);
-        }
-    }
+            // 3. Проверка существования refresh-токена в хранилище
+            final String savedRefreshToken = refreshStorage.get(username);
+            if (savedRefreshToken == null || !savedRefreshToken.equals(refreshToken)) {
+                return new JwtResponse(null, null);
+            }
 
-    private JwtResponse generateNewTokens(User user, String username) throws AuthException {
-        try {
-            final String newAccessToken = jwtProvider.generateAccessToken(user);
-            final String newRefreshToken = jwtProvider.generateRefreshToken(user);
-            refreshStorage.put(username, newRefreshToken);
+            // 4. Загрузка пользователя (без Optional, так как loadUserByUsername бросает исключение)
+            UserDto user = userServiceClient.getUserByUsername(username);
+
+            // 5. Создаем UserDetails для Spring Security
+            UserDetails userDetails = org.springframework.security.core.userdetails.User
+                    .withUsername(user.username())
+                    .password("") // Пароль уже проверен в User Service
+                    .authorities(user.roles().toArray(new String[0]))
+                    .build();
+
+            // 6. Генерация новых токенов
+            String newAccessToken = jwtProvider.generateAccessToken(userDetails);
+            String newRefreshToken = jwtProvider.generateRefreshToken(userDetails);
+
+            // 7. Атомарное обновление хранилища
+            refreshStorage.replace(username, refreshToken, newRefreshToken);
+
+            // 8. Возвращаем токены
             return new JwtResponse(newAccessToken, newRefreshToken);
-        } catch (JwtException e) {
-            throw new AuthException("Token generation failed: " + e.getMessage());
+
+        } catch (UsernameNotFoundException e) {
+            throw new AuthException(ERROR_NOT_FOUND_USER);
+        } catch (Exception e) {
+            throw new AuthException("Failed to refresh token: " + e.getMessage());
         }
     }
 
