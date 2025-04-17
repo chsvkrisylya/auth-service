@@ -72,7 +72,7 @@ class JwtProviderUnitTest {
                 Arguments.of(new UnsupportedJwtException("Test message"), "Unsupported JWT token"),
                 Arguments.of(new MalformedJwtException("Test message"), "Invalid JWT token: Test message"),
                 Arguments.of(new ClassCastException("Test message"), "Invalid key type")
-                );
+        );
     }
 
     @Test
@@ -176,7 +176,7 @@ class JwtProviderUnitTest {
     void shouldThrowExceptionWhenRefreshClaimIsInvalidTest(Exception exception, String expectedExceptionMessage) {
         try (MockedStatic<Jwts> mockedJwts = Mockito.mockStatic(Jwts.class)) {
             mockedJwts.when(Jwts::parser).thenThrow(exception);
-            assertThatThrownBy(() -> jwtProvider.getAccessClaims("invalidToken"))
+            assertThatThrownBy(() -> jwtProvider.getRefreshClaims("invalidToken"))
                     .isInstanceOf(JwtException.class)
                     .hasMessageContaining(expectedExceptionMessage);
         }
