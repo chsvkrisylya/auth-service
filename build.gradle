@@ -38,6 +38,12 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-log4j2'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
+
+    // JJWT
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.3'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.3'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.3'
+
     // Spring Cloud
     implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
 
@@ -99,9 +105,10 @@ springBoot {
     mainClass = 'habittracker.authservice.AuthServiceApplication'
 }
 
-tasks.named('test') {
+test {
     useJUnitPlatform()
 }
+
 // Конфигурация JaCoCo
 jacoco {
     toolVersion = "0.8.12" // версия JaCoCo
