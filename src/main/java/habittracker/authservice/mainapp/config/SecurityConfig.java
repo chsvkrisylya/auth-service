@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -66,9 +65,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Делаем сессию STATELESS для JWT
                 .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
-                .httpBasic(AbstractHttpConfigurer::disable) // Можно отключить, если используете только JWT
+                .httpBasic(AbstractHttpConfigurer::disable) // Можно отключить, если используем только JWT
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class) // Добавляем JWT фильтр
-                .httpBasic(Customizer.withDefaults()) // Можно отключить, если используете только JWT
                 .authorizeHttpRequests(authorize -> authorize
                         // Публичные endpoints
                         .requestMatchers(
