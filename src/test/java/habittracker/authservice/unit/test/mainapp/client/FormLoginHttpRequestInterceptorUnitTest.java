@@ -17,8 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import java.io.IOException;
 import java.net.URI;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -63,7 +62,8 @@ class FormLoginHttpRequestInterceptorUnitTest {
 
         // Assert
         verify(execution).execute(request, body);
-        assertTrue(request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION));
-        assertEquals("Basic dXNlcm5hbWU6cGFzc3dvcmQ=", request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+        assertThat(request.getHeaders()).containsKey(HttpHeaders.AUTHORIZATION);
+        assertThat(request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION))
+                .isEqualTo("Basic dXNlcm5hbWU6cGFzc3dvcmQ=");
     }
 }

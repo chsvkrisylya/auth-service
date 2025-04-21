@@ -25,6 +25,14 @@ public class Role implements GrantedAuthority {
     @Column(nullable = false, unique = true)
     private String name;
 
+    public Role(String name) {
+        this.name = name;
+    }
+
+    public static Role fromString(String name) {
+        return new Role(name);
+    }
+
     @Override
     public String getAuthority() {
         return name;

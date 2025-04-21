@@ -25,6 +25,14 @@ spring:
                     auto: none
                 show_sql: true
 
+jwt:
+    secret:
+        access: /UblGdYfd+XonX1CoZJgIk4shgM24RXo/d4m4ZTYulQ=
+        refresh: onwVkmgUrv6hD5YiPPEQPkAbq2ysLa2EQx1OF0LyC2o=
+    expiration:
+        access-minutes: 30
+        refresh-days: 30
+
 eureka:
     client:
         service-url:
@@ -69,6 +77,9 @@ delete:
     before:
         seconds: 300
 
+user-service:
+    url: http://localhost:${USER_SERVICE_SERVER_PORT}
+
 auth:
     service:
         login:
@@ -77,3 +88,19 @@ auth:
                 enabled: true
                 type: simple
                 ttl: 60000
+
+#logging:
+#    level:
+#        # Spring Security
+#        org.springframework.security: DEBUG
+#
+#        # Ваш JWT фильтр (замените com.yourpackage на реальный пакет)
+#        com.yourpackage.JwtFilter: TRACE
+#
+#        # HTTP запросы
+#        org.apache.tomcat: DEBUG
+#        org.springframework.web: DEBUG
+#
+#        # Дополнительно для детальных логов
+#        org.hibernate.SQL: DEBUG         # Логи SQL запросов
+#        org.hibernate.type: TRACE        # Логи параметров SQL

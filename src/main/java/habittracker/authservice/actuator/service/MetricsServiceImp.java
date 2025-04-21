@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,6 +18,7 @@ public class MetricsServiceImp implements ActuatorService<Metrics> {
     private static final Logger LOG = LoggerFactory.getLogger(MetricsServiceImp.class);
     private final MetricsRepository metricsRepository;
     private final ActuatorController actuatorController;
+    private Clock clock = Clock.systemDefaultZone();
 
     @Value("${delete.before.seconds}")
     private Long seconds;
@@ -25,6 +27,10 @@ public class MetricsServiceImp implements ActuatorService<Metrics> {
                              ActuatorController actuatorController) {
         this.metricsRepository = metricsRepository;
         this.actuatorController = actuatorController;
+    }
+
+    public void setClock(Clock clock) {
+        this.clock = clock;
     }
 
     @Override
@@ -47,7 +53,7 @@ public class MetricsServiceImp implements ActuatorService<Metrics> {
 
     @Override
     public List<Metrics> getInfo(Long seconds) {
-        LocalDateTime timestamp = LocalDateTime.now().minusSeconds(seconds);
+        LocalDateTime timestamp = LocalDateTime.now(clock).minusSeconds(seconds);
         return metricsRepository.findAllWithCreatedAtBefore(timestamp);
     }
 

@@ -15,10 +15,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import java.util.Optional;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -50,15 +48,14 @@ class JpaUserDetailsServiceUnitTest {
 
         UserDetails userDetails = userDetailsService.loadUserByUsername("testUser");
 
-        assertNotNull(userDetails);
-        assertEquals("testUser", userDetails.getUsername());
-        assertEquals("password", userDetails.getPassword());
-        assertEquals(2, userDetails.getAuthorities().size());
+        assertThat(userDetails).isNotNull();
+        assertThat(userDetails.getUsername()).isEqualTo("testUser");
+        assertThat(userDetails.getPassword()).isEqualTo("password");
+        assertThat(userDetails.getAuthorities()).hasSize(2);
 
-        assertTrue(userDetails.getAuthorities().stream()
-                .anyMatch(auth -> auth.getAuthority().equals("ROLE_USER")));
-        assertTrue(userDetails.getAuthorities().stream()
-                .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN")));
+        assertThat(userDetails.getAuthorities())
+                .anyMatch(auth -> auth.getAuthority().equals("ROLE_USER"))
+                .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
     }
 
     @Test
@@ -66,11 +63,8 @@ class JpaUserDetailsServiceUnitTest {
 
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
 
-        UsernameNotFoundException exception = assertThrows(
-                UsernameNotFoundException.class,
-                () -> userDetailsService.loadUserByUsername("nonExistentUser")
-        );
-
-        assertEquals("User nonExistentUser not found", exception.getMessage());
+        assertThatThrownBy(() -> userDetailsService.loadUserByUsername("nonExistentUser"))
+                .isInstanceOf(UsernameNotFoundException.class)
+                .hasMessageContaining("User nonExistentUser not found");
     }
 }

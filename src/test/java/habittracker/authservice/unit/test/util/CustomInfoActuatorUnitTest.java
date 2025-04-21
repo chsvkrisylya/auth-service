@@ -15,9 +15,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -95,19 +93,21 @@ class CustomInfoActuatorUnitTest {
 
         @SuppressWarnings("unchecked")
         Map<String, Object> mainInfo = (Map<String, Object>) details.get("mainInfo");
-        assertEquals("testApp", mainInfo.get("applicationName"));
-        assertEquals("testArtifact", mainInfo.get("artifactId"));
-        assertNotNull(mainInfo.get("launchTime")); // Проверяем, что время запуска не null
-        assertEquals("1.0.0", mainInfo.get("appVersion"));
-        assertEquals("/", mainInfo.get("contextPath"));
-        assertArrayEquals(new String[]{"dev"}, (String[]) mainInfo.get("activeProfiles"));
+        assertThat(mainInfo)
+                .containsEntry("applicationName", "testApp")
+                .containsEntry("artifactId", "testArtifact")
+                .containsEntry("appVersion", "1.0.0")
+                .containsEntry("contextPath", "/");
+        assertThat(mainInfo.get("launchTime")).isNotNull(); // Проверяем, что время запуска не null
+        assertThat((String[]) mainInfo.get("activeProfiles")).isEqualTo(new String[]{"dev"});
 
         @SuppressWarnings("unchecked")
         Map<String, Object> metrics = (Map<String, Object>) details.get("metrics");
-        assertEquals(12345.0, metrics.get("uptime"));
-        assertEquals(10.0, metrics.get("cpuUsage"));
-        assertEquals(256.0, metrics.get("memoryUsage"));
-        assertEquals("main", metrics.get("currentBranch"));
-        assertEquals("abcdef123", metrics.get("lastCommit"));
+        assertThat(metrics)
+                .containsEntry("uptime", 12345.0)
+                .containsEntry("cpuUsage", 10.0)
+                .containsEntry("memoryUsage", 256.0)
+                .containsEntry("currentBranch", "main")
+                .containsEntry("lastCommit", "abcdef123");
     }
 }

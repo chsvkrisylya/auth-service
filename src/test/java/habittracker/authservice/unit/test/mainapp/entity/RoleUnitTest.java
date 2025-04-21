@@ -3,9 +3,7 @@ package habittracker.authservice.unit.test.mainapp.entity;
 import habittracker.authservice.mainapp.entity.Role;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class RoleUnitTest {
 
@@ -14,8 +12,8 @@ class RoleUnitTest {
 
         Role role = new Role(1L, "ROLE_USER");
 
-        assertEquals(1L, role.getId());
-        assertEquals("ROLE_USER", role.getName());
+        assertThat(role.getId()).isEqualTo(1L);
+        assertThat(role.getName()).isEqualTo("ROLE_USER");
     }
 
     @Test
@@ -23,24 +21,24 @@ class RoleUnitTest {
 
         Role role = new Role(1L, "ROLE_ADMIN");
 
-        assertEquals("ROLE_ADMIN", role.getAuthority());
+        assertThat(role.getAuthority()).isEqualTo("ROLE_ADMIN");
     }
 
     @Test
     void noArgsConstructorTest() {
 
         Role role = new Role();
-        assertNull(role.getId());
-        assertNull(role.getName());
+        assertThat(role.getId()).isNull();
+        assertThat(role.getName()).isNull();
     }
 
     @Test
     void allArgsConstructorTest() {
 
         Role role = new Role(2L, "ROLE_GUEST");
-        assertNotNull(role.getId());
-        assertNotNull(role.getName());
-        assertEquals(2L, role.getId());
-        assertEquals("ROLE_GUEST", role.getName());
+        assertThat(role.getId()).isNotNull();
+        assertThat(role.getName()).isNotNull();
+        assertThat(role.getId()).isEqualTo(2L);
+        assertThat(role.getName()).isEqualTo("ROLE_GUEST");
     }
 }
