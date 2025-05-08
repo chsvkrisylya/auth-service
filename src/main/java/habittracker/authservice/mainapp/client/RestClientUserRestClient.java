@@ -1,10 +1,14 @@
 package habittracker.authservice.mainapp.client;
 
+import habittracker.authservice.mainapp.dto.RoleDTO;
+import habittracker.authservice.mainapp.service.JwtProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -13,9 +17,11 @@ import java.util.NoSuchElementException;
 public class RestClientUserRestClient implements UserRestClient {
 
     private final RestClient restClient;
+    private final JwtProvider jwtProvider;
 
     private final ParameterizedTypeReference<List<Object>> objectTypeReference =
-            new ParameterizedTypeReference<>() { };
+            new ParameterizedTypeReference<>() {
+            };
 
     @Override
     public List<Object> findAllUsersFromModeratorPage() {
@@ -53,16 +59,30 @@ public class RestClientUserRestClient implements UserRestClient {
     }
 
     @Override
-    public String assignRoleToUserFromAdminPage(String email, String roleName) {
-        try {
-            String uri = "/admin/assign-role?email=%s&roleName=%s".formatted(email, roleName);
-            return restClient
-                    .post()
-                    .uri(uri)
-                    .retrieve()
-                    .body(String.class);
-        } catch (HttpClientErrorException.NotFound e) {
-            throw new NoSuchElementException(e);
+    public String assignRoleToUserFromAdminPage(String email, Long role) {
+        RoleDTO roleDTO = getRoleData(role);
+
+        String path = UriComponentsBuilder.fromPath("/admin/assign-role")
+                .queryParam("email", email)
+                .queryParam("roleName", roleDTO.getName())
+                .build()
+                .toUriString();
+
+        return restClient.post()
+                .uri(path)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtProvider.getCurrentToken())
+                .retrieve()
+                .body(String.class);
+    }
+
+    private RoleDTO getRoleData(Long roleId) {
+        switch (roleId.intValue()) {
+            case 1:
+                return new RoleDTO(1L, "USER");
+            case 2:
+                return new RoleDTO(2L, "ADMIN");
+            default:
+                throw new IllegalArgumentException("Unknown role ID");
         }
     }
 
@@ -144,7 +164,7 @@ public class RestClientUserRestClient implements UserRestClient {
     @Override
     public String forgotPassword(String email) {
         try {
-            String uri = "/auth/forgot-password?email=%s".formatted(email);
+            String uri = "http://localhost:57870/api/auth/forgot-password?email=%s".formatted(email);
             return restClient
                     .post()
                     .uri(uri)

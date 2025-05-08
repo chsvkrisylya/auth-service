@@ -38,7 +38,7 @@ public class ActuatorConfig {
 
     @Bean(name = "liquibaseActuatorInfo")
     public SpringLiquibase liquibaseActuatorInfo(@Qualifier("actuatorInfoDataSource")
-                                                     DataSource actuatorInfoDataSource) {
+                                                 DataSource actuatorInfoDataSource) {
         SpringLiquibase liquibase = new SpringLiquibase();
         liquibase.setDataSource(actuatorInfoDataSource);
         liquibase.setChangeLog("classpath:/actuator/changelog.yaml");

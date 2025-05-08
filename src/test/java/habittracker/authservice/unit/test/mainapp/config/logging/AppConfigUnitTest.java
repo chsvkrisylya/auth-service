@@ -23,7 +23,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import javax.sql.DataSource;
-
 import java.io.File;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -92,11 +91,6 @@ class AppConfigUnitTest {
         when(mockDataSourceProperties.getUsername()).thenReturn("postgres");
         when(mockDataSourceProperties.getPassword()).thenReturn("postgres");
 
-    }
-
-    @Test
-    void httpSessionEventPublisherShouldBeCreatedTest() {
-        assertThat(appConfig.httpSessionEventPublisher()).isNotNull();
     }
 
     @Test

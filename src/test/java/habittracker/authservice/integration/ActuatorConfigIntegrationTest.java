@@ -17,8 +17,8 @@ import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import javax.sql.DataSource;
 
+import javax.sql.DataSource;
 import java.io.File;
 
 import static org.assertj.core.api.Assertions.assertThat;

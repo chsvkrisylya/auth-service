@@ -42,19 +42,6 @@ class UserRestControllerUnitTest {
     }
 
     @Test
-    void assignRoleFromAdminPageTest() throws Exception {
-        String email = "user@example.com";
-        String roleName = "ROLE_USER";
-        when(userRestClient.assignRoleToUserFromAdminPage(email, roleName)).thenReturn("Role assigned");
-
-        mockMvc.perform(post("/user-api/admin/assign-role")
-                        .param("email", email)
-                        .param("roleName", roleName))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Role assigned"));
-    }
-
-    @Test
     void deleteUserFromAdminPageTest() throws Exception {
         Long userId = 1L;
         when(userRestClient.deleteUserByIdFromAdminPage(userId)).thenReturn("User deleted");

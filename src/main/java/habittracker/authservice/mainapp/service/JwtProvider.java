@@ -12,9 +12,12 @@ import io.jsonwebtoken.security.Keys;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.crypto.SecretKey;
 import java.security.Key;
@@ -171,6 +174,23 @@ public class JwtProvider {
             throw new JwtException("JWT claims string is empty", e);
         } catch (ClassCastException e) {
             throw new JwtException("Invalid key type", e);
+        }
+    }
+
+    public String getCurrentToken() {
+        try {
+            ServletRequestAttributes attributes = (ServletRequestAttributes)
+                    RequestContextHolder.currentRequestAttributes();
+            String header = attributes.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+
+            if (header != null && header.startsWith("Bearer ")) {
+                return header.substring(7);
+            }
+            log.warn("No Bearer token found in request");
+            return null;
+        } catch (IllegalStateException e) {
+            log.warn("No request context available");
+            return null;
         }
     }
 }

@@ -1,11 +1,11 @@
 package habittracker.authservice.unit.test.mainapp.service;
 
+import feign.FeignException;
 import habittracker.authservice.mainapp.entity.JwtRequest;
 import habittracker.authservice.mainapp.entity.JwtResponse;
 import habittracker.authservice.mainapp.repository.UserServiceClient;
 import habittracker.authservice.mainapp.service.AuthService;
 import habittracker.authservice.mainapp.service.JwtProvider;
-import feign.FeignException;
 import io.jsonwebtoken.Claims;
 import jakarta.security.auth.message.AuthException;
 import org.junit.jupiter.api.BeforeEach;
