@@ -109,7 +109,7 @@ springBoot {
 
 test {
     // Определяем, какой .env файл использовать (по умолчанию .env.test)
-    def envFile = project.hasProperty('envFile') ? project.envFile : 'test'
+    def envFile = System.getenv('ENV') ?: 'test'
     def dotenvFilePath = ".env.${envFile}"
 
     doFirst {
