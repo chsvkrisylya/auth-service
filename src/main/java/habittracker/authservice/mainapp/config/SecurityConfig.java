@@ -63,6 +63,7 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class) // Добавляем JWT фильтр
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/user-api/admin/**").hasAuthority("ADMIN")
                         // Публичные endpoints
                         .requestMatchers(
                                 "/",

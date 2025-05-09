@@ -2,6 +2,7 @@ package habittracker.authservice.integration;
 
 import habittracker.authservice.AuthServiceApplication;
 import habittracker.authservice.mainapp.client.UserRestClient;
+import habittracker.authservice.mainapp.config.SecurityConfig;
 import io.github.cdimascio.dotenv.Dotenv;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Testcontainers
-@SpringBootTest(classes = AuthServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = {AuthServiceApplication.class, SecurityConfig.class},
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class UserRestControllerIntegrationTest {
@@ -94,7 +96,7 @@ class UserRestControllerIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void deleteUserFromAdminPageTest() throws Exception {
         Long userId = 1L;
         when(userRestClient.deleteUserByIdFromAdminPage(userId)).thenReturn("User deleted");
@@ -106,7 +108,7 @@ class UserRestControllerIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void blockUserFromAdminPageTest() throws Exception {
         when(userRestClient.blockUserByIdFromAdminPage(anyLong()))
                 .thenReturn("User blocked successfully");
@@ -118,7 +120,7 @@ class UserRestControllerIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void unblockUserFromAdminPageTest() throws Exception {
         when(userRestClient.unblockUserByIdFromAdminPage(anyLong()))
                 .thenReturn("User unblocked successfully");
@@ -130,7 +132,7 @@ class UserRestControllerIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void getUserLogsTest() throws Exception {
         when(userRestClient.getUserLogsFromAdminPage())
                 .thenReturn(java.util.List.of("Log1", "Log2"));
