@@ -10,10 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -30,9 +27,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 import java.io.IOException;
+import java.util.List;
 
 @Slf4j
 @Configuration
@@ -65,7 +61,6 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Делаем сессию STATELESS для JWT
                 .formLogin(AbstractHttpConfigurer::disable) // Отключаем форму логина для API
-                .httpBasic(AbstractHttpConfigurer::disable) // Можно отключить, если используем только JWT
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class) // Добавляем JWT фильтр
                 .authorizeHttpRequests(authorize -> authorize
                         // Публичные endpoints
@@ -80,10 +75,8 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/token",
                                 "/api/auth/refresh",
-                                "api/auth/user/**"
+                                "/user-api/user/forgot-password"
                         ).permitAll()
-                        // Защищенные endpoints
-                        .requestMatchers("/authenticated/**", "/user-api/**").authenticated()
                         // Все остальные запросы требуют аутентификации
                         .anyRequest().authenticated()
                 )
@@ -144,18 +137,5 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
-        return authConfig.getAuthenticationManager();
-    }
-
-    @Bean
-    public DaoAuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(jpaUserDetailsService);
-        authProvider.setPasswordEncoder(passwordEncoder());
-        return authProvider;
     }
 }

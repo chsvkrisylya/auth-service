@@ -42,7 +42,7 @@ public class MainInfoServiceImp implements ActuatorService<MainInfo> {
 
     @Override
     @Scheduled(initialDelayString = "${delete.initial.delay}",
-               fixedRateString = "${delete.fixed.rate}")
+            fixedRateString = "${delete.fixed.rate}")
     public void deleteInfo() {
         List<MainInfo> mainInfoList = getInfo(this.seconds);
         if (!mainInfoList.isEmpty()) {

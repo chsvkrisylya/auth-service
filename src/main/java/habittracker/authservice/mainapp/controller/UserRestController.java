@@ -22,8 +22,8 @@ public class UserRestController {
 
     @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/admin/assign-role")
-    public String assignRoleFromAdminPage(@RequestParam String email, @RequestParam String roleName) {
-        return userRestClient.assignRoleToUserFromAdminPage(email, roleName);
+    public String assignRoleFromAdminPage(@RequestParam String email, @RequestParam Long role) {
+        return userRestClient.assignRoleToUserFromAdminPage(email, role);
     }
 
     @PreAuthorize("hasAuthority('ADMIN')")
@@ -78,7 +78,6 @@ public class UserRestController {
         return userRestClient.updateProfile(name, address);
     }
 
-    @PreAuthorize("hasAuthority('USER')")
     @PostMapping("/user/forgot-password")
     public String userForgotPassword(@RequestParam String email) {
         return userRestClient.forgotPassword(email);

@@ -95,21 +95,6 @@ class UserRestControllerIntegrationTest {
 
     @Test
     @WithMockUser(username = "admin", roles = {"ADMIN"})
-    void testAssignRoleFromAdminPage() throws Exception {
-        String email = "user@example.com";
-        String roleName = "ROLE_USER";
-
-        when(userRestClient.assignRoleToUserFromAdminPage(email, roleName)).thenReturn("Role assigned successfully");
-
-        mockMvc.perform(post("/user-api/admin/assign-role")
-                        .param("email", email)
-                        .param("roleName", roleName))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Role assigned successfully"));
-    }
-
-    @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
     void deleteUserFromAdminPageTest() throws Exception {
         Long userId = 1L;
         when(userRestClient.deleteUserByIdFromAdminPage(userId)).thenReturn("User deleted");

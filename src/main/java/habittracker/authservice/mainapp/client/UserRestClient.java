@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface UserRestClient {
 
-    String assignRoleToUserFromAdminPage(String email, String roleName);
+    String assignRoleToUserFromAdminPage(String email, Long role);
 
     String deleteUserByIdFromAdminPage(Long id);
 

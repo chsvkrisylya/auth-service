@@ -2,6 +2,7 @@ package habittracker.authservice.mainapp.config;
 
 import habittracker.authservice.mainapp.client.FormLoginHttpRequestInterceptor;
 import habittracker.authservice.mainapp.client.RestClientUserRestClient;
+import habittracker.authservice.mainapp.service.JwtProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,11 +13,15 @@ public class ClientBeans {
 
     @Bean
     public RestClientUserRestClient userRestClient(
-            @Value("${user.service.login.uri:http://localhost:8080}") String userServiceUri) {
-        return new RestClientUserRestClient(RestClient.builder()
-                .baseUrl(userServiceUri)
-                .requestInterceptor(
-                        new FormLoginHttpRequestInterceptor())
-                .build());
+            @Value("${user.service.base-url:http://localhost:57870}") String userServiceBaseUrl,
+            JwtProvider jwtProvider) {
+
+        return new RestClientUserRestClient(
+                RestClient.builder()
+                        .baseUrl(userServiceBaseUrl)
+                        .requestInterceptor(new FormLoginHttpRequestInterceptor(jwtProvider))
+                        .build(),
+                jwtProvider
+        );
     }
 }

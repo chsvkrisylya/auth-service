@@ -59,7 +59,7 @@ public class MetricsServiceImp implements ActuatorService<Metrics> {
 
     @Override
     @Scheduled(initialDelayString = "${delete.initial.delay}",
-               fixedRateString = "${delete.fixed.rate}")
+            fixedRateString = "${delete.fixed.rate}")
     public void deleteInfo() {
         try {
             List<Metrics> metricsList = getInfo(this.seconds);
