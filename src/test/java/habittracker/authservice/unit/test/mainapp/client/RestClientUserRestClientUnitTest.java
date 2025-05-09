@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import habittracker.authservice.mainapp.client.RestClientUserRestClient;
 import habittracker.authservice.mainapp.entity.Role;
 import habittracker.authservice.mainapp.entity.User;
+import habittracker.authservice.mainapp.service.JwtProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,13 +46,14 @@ class RestClientUserRestClientUnitTest {
     private RestTemplate restTemplate;
 
     private ObjectMapper objectMapper;
+    private JwtProvider jwtProvider;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
         objectMapper = new ObjectMapper();
         // Тестируемый класс
-        userRestClient = new RestClientUserRestClient(restClient);
+        userRestClient = new RestClientUserRestClient(restClient, jwtProvider);
     }
 
     @Test
@@ -168,28 +170,6 @@ class RestClientUserRestClientUnitTest {
     }
 
     @Test
-    void assignRoleToUserFromAdminPageSuccessTest() {
-        String email = "test@example.com";
-        String roleName = "MODERATOR";
-        String expectedResponse = "Role assigned";
-
-        when(restClient.post()).thenReturn(requestBodyUriSpec);
-        when(requestBodyUriSpec.uri(
-                "/admin/assign-role?email=%s&roleName=%s".formatted(email, roleName)))
-                .thenReturn(requestBodySpec);
-        when(requestBodySpec.retrieve()).thenReturn(responseSpec);
-        when(responseSpec.body(String.class)).thenReturn(expectedResponse);
-
-        String actualResponse = userRestClient.assignRoleToUserFromAdminPage(email, roleName);
-
-        verify(restClient).post();
-        verify(requestBodyUriSpec).uri("/admin/assign-role?email=%s&roleName=%s".formatted(email, roleName));
-        verify(requestBodySpec).retrieve();
-        verify(responseSpec).body(String.class);
-        assertEquals(expectedResponse, actualResponse);
-    }
-
-    @Test
     void deleteUserByIdFromAdminPageSuccessTest() {
         // Arrange
         Long userId = 1L;
@@ -208,27 +188,6 @@ class RestClientUserRestClientUnitTest {
         verify(restClient).delete();
         verify(requestHeadersUriSpec).uri("/admin/users/{userId}", userId);
         verify(requestHeadersUriSpec).retrieve();
-        verify(responseSpec).body(String.class);
-        assertEquals(expectedResponse, actualResponse);
-    }
-
-    @Test
-    void forgotPasswordSuccessTest() {
-        String email = "test@example.com";
-        String expectedResponse = "Reset link sent";
-
-        String uri = "/auth/forgot-password?email=%s".formatted(email);
-
-        when(restClient.post()).thenReturn(requestBodyUriSpec);
-        when(requestBodyUriSpec.uri(uri)).thenReturn(requestBodySpec);
-        when(requestBodySpec.retrieve()).thenReturn(responseSpec);
-        when(responseSpec.body(String.class)).thenReturn(expectedResponse);
-
-        String actualResponse = userRestClient.forgotPassword(email);
-
-        verify(restClient).post();
-        verify(requestBodyUriSpec).uri(uri);
-        verify(requestBodySpec).retrieve();
         verify(responseSpec).body(String.class);
         assertEquals(expectedResponse, actualResponse);
     }

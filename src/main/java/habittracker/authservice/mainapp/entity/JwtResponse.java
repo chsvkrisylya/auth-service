@@ -7,7 +7,7 @@ import lombok.Data;
 @AllArgsConstructor
 public class JwtResponse {
 
-    private final String type = "Bearer";
+    private static final String TYPE = "Bearer";
     private String accessToken;
     private String refreshToken;
 }

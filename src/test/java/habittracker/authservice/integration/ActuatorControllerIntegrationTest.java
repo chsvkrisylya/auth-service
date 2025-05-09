@@ -21,6 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.io.File;
 import java.lang.reflect.Field;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -91,7 +92,7 @@ class ActuatorControllerIntegrationTest {
     }
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         controller = new ActuatorController();
     }
 
