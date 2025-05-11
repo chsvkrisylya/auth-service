@@ -7,8 +7,9 @@ services:
     ports:
       - "${AUTH_SERVICE_PORT}:${AUTH_SERVICE_PORT}"
     env_file:
-      - .env
+      - .env.dev
     environment:
+      SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_AUTH_SERVICE_DB_URL: jdbc:postgresql://auth-service-db:${POSTGRES_PORT}/${AUTH_SERVICE_DB_NAME}
       SPRING_DATASOURCE_APP_METRICS_DB_URL:
         jdbc:postgresql://auth-service-metrics-db:${POSTGRES_PORT}/${AUTH_SERVICE_METRICS_DB_NAME}
